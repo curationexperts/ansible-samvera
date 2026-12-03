@@ -11,21 +11,39 @@
 - name: create apache vhosts file
   become: yes
   template: src=apache_vhost.j2 dest=/etc/apache2/sites-available/{{ project_name }}.conf owner=root group=root backup=no
+  notify: restart apache
+  tags: ['vhosts']
 
 - name: enable project-specific site file
   become: yes
-  command: a2ensite "{{project_name}}"
+  command: a2ensite "{{ project_name }}"
+  args:
+    creates: /etc/apache2/sites-enabled/{{ project_name }}.conf
+  notify: restart apache
+  tags: ['vhosts']
 
-- name: restart apache to load new virtual host
+- name: harden apache security.conf
   become: yes
-  service: name=apache2 state=restarted
+  lineinfile:
+    path: /etc/apache2/conf-available/security.conf
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^ServerTokens', line: 'ServerTokens Prod' }
+    - { regexp: '^ServerSignature', line: 'ServerSignature Off' }
+    - { regexp: '^TraceEnable', line: 'TraceEnable Off' }
+  notify: restart apache
+  tags: ['vhosts']
+
+- name: restart apache now if the vhost or security config changed
+  meta: flush_handlers
+  tags: ['vhosts']
 
 - name: "create shared project directory"
   become: yes
   file: path=/opt/{{ project_name }} owner=deploy group=deploy state=directory
 
 - name: "create /var/lib/logs"
-  tags: derp
   become: yes
   file: path=/var/lib/logs owner=tomcat group=adm state=directory
 
@@ -83,7 +101,7 @@
   set_fact:
     bundler_version: "{{ bundler_version_phrase.stdout | regex_replace('BUNDLED WITH\n   (.*)', '\\1') }}"
 
-- name: ensure bundler {{ bundler_wersion }} is installed
+- name: ensure bundler {{ bundler_version }} is installed
   community.general.gem:
     name: bundler
     version: '{{ bundler_version }}'
@@ -91,7 +109,7 @@
 
 - name: set bundler to deployment mode
   shell:
-    cmd: bundle config set deployment tru
+    cmd: bundle config set deployment true
     chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
 
 - name: install bundle

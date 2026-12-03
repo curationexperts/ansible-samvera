@@ -1,6 +1,9 @@
+ServerName {{ [hostname, domain] | join('.') }}
+
 PassengerMaxPoolSize {{ passenger_max_pool_size  | default(4) }}
 # PassengerFriendlyErrorPages on
 PassengerDisableAnonymousTelemetry on
+PassengerShowVersionInHeader off
 
 # Global config to address slow connection attacks
 <IfModule mod_reqtimeout.c>
@@ -8,10 +11,30 @@ PassengerDisableAnonymousTelemetry on
 </IfModule>
 
 <IfModule mod_headers.c>
+	RequestHeader unset X-Forwarded-Host
+
   <IfModule mod_unique_id.c>
     RequestHeader set X-Request-Id %{UNIQUE_ID}e
   </IfModule>
 </IfModule>
+
+Header onsuccess unset X-Powered-By
+Header always unset X-Powered-By
+
+Header unset X-Content-Type-Options
+Header always set X-Content-Type-Options "nosniff"
+
+Header unset Referrer-Policy
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+Header unset Permissions-Policy
+Header always set Permissions-Policy "accelerometer=(), autoplay=(), bluetooth=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()"
+
+Header unset Strict-Transport-Security
+Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+Header unset Content-Security-Policy
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 
 <VirtualHost *:80>
   # Spin up as many instances as allowed by PassengerMaxPoolSize

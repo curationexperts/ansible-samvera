@@ -1,25 +1,16 @@
+# {{ ansible_managed }}
 /var/log/syslog
 {
         rotate {{ syslog_keep_days | default(7) }}
         daily
+        maxsize {{ syslog_maxsize | default('500M') }}
         missingok
         notifempty
         delaycompress
         compress
         postrotate
-                invoke-rc.d rsyslog rotate > /dev/null
+                /usr/lib/rsyslog/rsyslog-rotate
         endscript
-}
-
-/opt/{{ project_name }}/shared/log/*.log
-{
-  daily
-  missingok
-  rotate 7
-  compress
-  delaycompress
-  notifempty
-  copytruncate
 }
 
 /var/log/mail.info
@@ -43,6 +34,6 @@
         delaycompress
         sharedscripts
         postrotate
-                invoke-rc.d rsyslog rotate > /dev/null
+                /usr/lib/rsyslog/rsyslog-rotate
         endscript
 }

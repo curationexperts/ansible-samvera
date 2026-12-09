@@ -3,3 +3,10 @@
   service:
     name: systemd-journald
     state: restarted
+
+- name: restart logrotate timer
+  become: yes
+  systemd:
+    name: logrotate.timer
+    state: restarted
+    daemon_reload: yes

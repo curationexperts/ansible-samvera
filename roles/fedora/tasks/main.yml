@@ -69,6 +69,16 @@
     regexp: "8080"
     replace: "{{ tomcat_port }}"
 
+- name: disable tomcat access log (localhost-only Fedora traffic)
+  become: yes
+  replace:
+    dest: /etc/tomcat9/server.xml
+    # [^>]* also spans line breaks, so this matches one-line and multi-line valves;
+    # the lookbehind keeps the task idempotent once the valve is commented out
+    regexp: '(?<!<!-- )(<Valve className="org\.apache\.catalina\.valves\.AccessLogValve"[^>]*/>)'
+    replace: '<!-- \1 -->'
+  when: not tomcat_access_log | bool
+
 - name: add log rotation for catalina.out (tomcat/fedora logs)
   become: yes
   template: src=logrotate-tomcat dest=/etc/logrotate.d/tomcat9 backup=yes

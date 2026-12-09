@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Rails application logs (Capistrano shared/log). copytruncate keeps the file handle
+# Passenger/Sidekiq hold valid, so compression does not need to be delayed.
+/opt/{{ project_name }}/shared/log/*.log
+{
+  su deploy deploy
+  daily
+  maxsize {{ app_log_maxsize | default('1G') }}
+  rotate {{ app_log_keep | default(5) }}
+  missingok
+  notifempty
+  compress
+  copytruncate
+}

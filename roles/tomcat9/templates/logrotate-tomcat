@@ -1,17 +1,22 @@
 # {{ ansible_managed }}
-# Retention is by age: every log on the server keeps log_retention_days days of rotated files
-# (maxage). 'rotate 100' is only an upper bound on file count for days with many size-based rotations.
-# Fedora/Tomcat output is written to catalina.out by rsyslog (owned by syslog:adm).
-# Rotated daily, or as soon as it passes maxsize when logrotate runs (hourly, see setup_logrotation).
-# copytruncate leaves the file in place, so compression does not need to be delayed.
+# Every stanza starts with the same base settings, then lists what is specific to that log.
+# Retention is by age (maxage = log_retention_days); rotate 100 is only an upper bound on
+# file count for days with many size-based rotations. logrotate runs hourly so maxsize
+# takes effect during the day.
+
+# Fedora/FITS output, written to catalina.out by rsyslog (owned by syslog:adm)
 /var/log/tomcat9/catalina.out {
-  su syslog adm
-  copytruncate
+  # base settings (same in every log rotation config)
   daily
-  maxsize {{ tomcat_log_maxsize }}
-  rotate 100
   maxage {{ log_retention_days }}
-  compress
+  rotate 100
   missingok
   notifempty
+  compress
+  # specific to this log
+  maxsize {{ tomcat_log_maxsize }}
+  # file stays in place, so no delaycompress needed
+  copytruncate
+  # /var/log/tomcat9 is not root-owned
+  su syslog adm
 }

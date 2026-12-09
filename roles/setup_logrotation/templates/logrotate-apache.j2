@@ -8,13 +8,13 @@
 /var/log/apache2/*.log {
   # base settings (same in every log rotation config)
   daily
+  maxsize {{ apache_log_maxsize }}
   maxage {{ log_retention_days }}
   rotate 100
   missingok
   notifempty
   compress
   # specific to this log
-  maxsize {{ apache_log_maxsize }}
   # apache keeps writing to the rotated file until the reload finishes
   delaycompress
   create 640 root adm

@@ -8,13 +8,13 @@
 /var/log/tomcat9/catalina.out {
   # base settings (same in every log rotation config)
   daily
+  maxsize {{ tomcat_log_maxsize }}
   maxage {{ log_retention_days }}
   rotate 100
   missingok
   notifempty
   compress
   # specific to this log
-  maxsize {{ tomcat_log_maxsize }}
   # file stays in place, so no delaycompress needed
   copytruncate
   # /var/log/tomcat9 is not root-owned

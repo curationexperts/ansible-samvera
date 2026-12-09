@@ -7,13 +7,13 @@
 /var/log/syslog {
   # base settings (same in every log rotation config)
   daily
+  maxsize {{ syslog_maxsize }}
   maxage {{ log_retention_days }}
   rotate 100
   missingok
   notifempty
   compress
   # specific to this log
-  maxsize {{ syslog_maxsize }}
   delaycompress
   postrotate
     /usr/lib/rsyslog/rsyslog-rotate
@@ -35,6 +35,7 @@
 {
   # base settings (same in every log rotation config)
   daily
+  maxsize {{ syslog_maxsize }}
   maxage {{ log_retention_days }}
   rotate 100
   missingok

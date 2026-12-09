@@ -8,13 +8,13 @@
 /opt/{{ project_name }}/shared/log/*.log {
   # base settings (same in every log rotation config)
   daily
+  maxsize {{ app_log_maxsize }}
   maxage {{ log_retention_days }}
   rotate 100
   missingok
   notifempty
   compress
   # specific to this log
-  maxsize {{ app_log_maxsize }}
   # copytruncate keeps Passenger/Sidekiq file handles valid, so no delaycompress needed
   copytruncate
   # shared/log is group-writable

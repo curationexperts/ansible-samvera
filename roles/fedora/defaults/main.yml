@@ -1,0 +1,7 @@
+---
+# roles/fedora/defaults/main.yml
+
+# Log level for Fedora's own (org.fcrepo) loggers. Fedora's default is INFO, which logs
+# every HEAD/GET request Hyrax makes and can produce GBs of catalina.out/syslog per day.
+# Set to INFO or DEBUG temporarily when troubleshooting.
+fedora_log_level: WARN

@@ -53,6 +53,22 @@
       JAVA_OPTS="${JAVA_OPTS} -Djava.util.logging.config.file=/etc/tomcat9/logging.properties"
       JAVA_OPTS="${JAVA_OPTS} -server"
 
+- name: disable tomcat access log (localhost-only Fedora/FITS traffic)
+  become: yes
+  replace:
+    dest: /etc/tomcat9/server.xml
+    # [^>]* also spans line breaks, so this matches one-line and multi-line valves;
+    # the lookbehind keeps the task idempotent once the valve is commented out
+    regexp: '(?<!<!-- )(<Valve className="org\.apache\.catalina\.valves\.AccessLogValve"[^>]*/>)'
+    replace: '<!-- \1 -->'
+  when: not tomcat_access_log | bool
+  tags: ['tomcat_logging']
+
+- name: set log rotation for catalina.out (Fedora/FITS output via rsyslog)
+  become: yes
+  template: src=logrotate-tomcat dest=/etc/logrotate.d/tomcat9 owner=root group=root mode=0644 backup=yes
+  tags: ['tomcat_logging']
+
 - name: restart tomcat9
   become: yes
   service:

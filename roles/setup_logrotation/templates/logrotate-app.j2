@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+# Retention is by age: every log on the server keeps log_retention_days days of rotated files
+# (maxage). 'rotate 100' is only an upper bound on file count for days with many size-based rotations.
+# Rails application logs (Capistrano shared/log). copytruncate keeps the file handle
+# Passenger/Sidekiq hold valid, so compression does not need to be delayed.
+/opt/{{ project_name }}/shared/log/*.log
+{
+  su deploy deploy
+  daily
+  maxsize {{ app_log_maxsize }}
+  rotate 100
+  maxage {{ log_retention_days }}
+  missingok
+  notifempty
+  compress
+  copytruncate
+}

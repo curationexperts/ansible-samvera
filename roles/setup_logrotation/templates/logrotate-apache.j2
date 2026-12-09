@@ -1,0 +1,27 @@
+# {{ ansible_managed }}
+# Retention is by age: every log on the server keeps log_retention_days days of rotated files
+# (maxage). 'rotate 100' is only an upper bound on file count for days with many size-based rotations.
+# Based on Ubuntu's packaged /etc/logrotate.d/apache2, plus a size cap so a heavy-traffic
+# day is rotated (and the previous file compressed) when logrotate runs hourly.
+/var/log/apache2/*.log {
+        daily
+        maxsize {{ apache_log_maxsize }}
+        missingok
+        rotate 100
+        maxage {{ log_retention_days }}
+        compress
+        delaycompress
+        notifempty
+        create 640 root adm
+        sharedscripts
+        prerotate
+                if [ -d /etc/logrotate.d/httpd-prerotate ]; then
+                        run-parts /etc/logrotate.d/httpd-prerotate
+                fi
+        endscript
+        postrotate
+                if pgrep -f ^/usr/sbin/apache2 > /dev/null; then
+                        invoke-rc.d apache2 reload 2>&1 | logger -t apache2.logrotate
+                fi
+        endscript
+}

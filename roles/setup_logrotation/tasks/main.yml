@@ -4,12 +4,43 @@
 
 # Sets up logrotation
 # Usage:
-#    - { role: setup_logrotation, syslog_keep_days: 7, utility_log_keep_weeks: 4 }
-# the above example keeps system logs for 7 days and utility logs for 4 weeks
+#    - { role: setup_logrotation, log_retention_days: 7 }
+# Every log on the server (syslog and other rsyslog logs, Rails app logs, Apache, the
+# journal, and catalina.out via the fedora/fits roles) keeps the same number of days.
+# Long-term history lives in CloudWatch. syslog_keep_days and utility_log_keep_weeks
+# are no longer used.
+#
+# Optional size caps (rotate early once a log passes this size; checked hourly):
+#    syslog_maxsize (500M), app_log_maxsize (1G), apache_log_maxsize (1G)
 
 - name: set rotation for system logs
   become: yes
   template: src=logrotate-sys.j2 dest=/etc/logrotate.d/rsyslog backup=yes
+
+- name: set rotation for application logs
+  become: yes
+  template: src=logrotate-app.j2 dest=/etc/logrotate.d/{{ project_name }} owner=root group=root mode=0644
+
+- name: check for apache
+  stat:
+    path: /etc/logrotate.d/apache2
+  register: apache_logrotate
+
+- name: set rotation for apache logs
+  become: yes
+  template: src=logrotate-apache.j2 dest=/etc/logrotate.d/apache2 owner=root group=root mode=0644 backup=yes
+  when: apache_logrotate.stat.exists
+
+- name: set up logrotate timer override dir
+  become: yes
+  file:
+    path: /etc/systemd/system/logrotate.timer.d
+    state: directory
+
+- name: run logrotate hourly so size limits take effect
+  become: yes
+  template: src=logrotate-hourly.conf dest=/etc/systemd/system/logrotate.timer.d/hourly.conf owner=root group=root mode=0644
+  notify: restart logrotate timer
 
 - name: set up journald config dir
   become: yes

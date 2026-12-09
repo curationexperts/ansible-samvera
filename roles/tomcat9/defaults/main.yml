@@ -1,0 +1,11 @@
+---
+# roles/tomcat9/defaults/main.yml
+
+# Tomcat's AccessLogValve logs every request to Fedora/FITS. That traffic is localhost-only
+# (Apache already logs public requests), so it is disabled by default.
+tomcat_access_log: false
+
+# catalina.out rotation (templates/logrotate-tomcat). log_retention_days is shared with
+# setup_logrotation; set it once in the play to cover both.
+log_retention_days: 7
+tomcat_log_maxsize: 500M

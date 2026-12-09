@@ -24,6 +24,8 @@
       JAVA_OPTS="${JAVA_OPTS} -Dfcrepo.home=/opt/fedora-data"
       JAVA_OPTS="${JAVA_OPTS} -Dfcrepo.postgresql.username=tomcat"
       JAVA_OPTS="${JAVA_OPTS} -Dfcrepo.postgresql.port=5432"
+      JAVA_OPTS="${JAVA_OPTS} -Dfcrepo.log={{ fedora_log_level }}"
+  tags: ['tomcat_logging']
 
 - name: download fedora war & instal in tomcat
   become: yes
@@ -66,12 +68,15 @@
 - name: restart servlet
   become: yes
   systemd: name=tomcat9 state=restarted daemon_reload=yes
+  tags: ['tomcat_logging']
 
 - name: check fedora web gui
   uri:
     url: http://localhost:8080/fedora/rest
     return_content: yes
   register: webpage
+  tags: ['tomcat_logging']
 
 - fail: msg='fedora is not running as expected'
   when: "'fedora:Resource' not in webpage.content"
+  tags: ['tomcat_logging']

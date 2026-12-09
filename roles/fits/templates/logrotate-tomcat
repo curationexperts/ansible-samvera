@@ -1,6 +1,7 @@
 # {{ ansible_managed }}
 # Fedora/Tomcat output is written to catalina.out by rsyslog (owned by syslog:adm).
 # Rotated daily, or as soon as it passes maxsize when logrotate runs (hourly, see setup_logrotation).
+# copytruncate leaves the file in place, so compression does not need to be delayed.
 /var/log/tomcat9/catalina.out {
   su syslog adm
   copytruncate
@@ -8,7 +9,6 @@
   maxsize {{ tomcat_log_maxsize | default('500M') }}
   rotate {{ tomcat_log_keep | default(14) }}
   compress
-  delaycompress
   missingok
   notifempty
 }

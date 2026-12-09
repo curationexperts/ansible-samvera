@@ -6,7 +6,7 @@
   su deploy deploy
   daily
   maxsize {{ app_log_maxsize | default('1G') }}
-  rotate {{ app_log_keep | default(5) }}
+  rotate {{ app_log_keep | default(7) }}
   missingok
   notifempty
   compress

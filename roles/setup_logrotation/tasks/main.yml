@@ -8,7 +8,7 @@
 # the above example keeps system logs for 7 days and utility logs for 4 weeks
 #
 # Optional size caps (rotate early once a log passes this size; checked hourly):
-#    syslog_maxsize (500M), app_log_maxsize (1G), app_log_keep (5),
+#    syslog_maxsize (500M), app_log_maxsize (1G), app_log_keep (7),
 #    apache_log_maxsize (1G), apache_log_keep (14)
 
 - name: set rotation for system logs
@@ -18,7 +18,6 @@
 - name: set rotation for application logs
   become: yes
   template: src=logrotate-app.j2 dest=/etc/logrotate.d/{{ project_name }} owner=root group=root mode=0644
-  when: project_name is defined
 
 - name: check for apache
   stat:

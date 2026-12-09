@@ -4,12 +4,14 @@
 
 # Sets up logrotation
 # Usage:
-#    - { role: setup_logrotation, syslog_keep_days: 7, utility_log_keep_weeks: 4 }
-# the above example keeps system logs for 7 days and utility logs for 4 weeks
+#    - { role: setup_logrotation, log_retention_days: 7 }
+# Every log on the server (syslog and other rsyslog logs, Rails app logs, Apache, the
+# journal, and catalina.out via the fedora/fits roles) keeps the same number of days.
+# Long-term history lives in CloudWatch. syslog_keep_days and utility_log_keep_weeks
+# are no longer used.
 #
 # Optional size caps (rotate early once a log passes this size; checked hourly):
-#    syslog_maxsize (500M), app_log_maxsize (1G), app_log_keep (7),
-#    apache_log_maxsize (1G), apache_log_keep (14)
+#    syslog_maxsize (500M), app_log_maxsize (1G), apache_log_maxsize (1G)
 
 - name: set rotation for system logs
   become: yes

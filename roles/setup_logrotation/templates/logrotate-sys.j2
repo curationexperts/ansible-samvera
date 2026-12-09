@@ -1,7 +1,10 @@
 # {{ ansible_managed }}
+# Retention is by age: every log on the server keeps log_retention_days days of rotated files
+# (maxage). 'rotate 100' is only an upper bound on file count for days with many size-based rotations.
 /var/log/syslog
 {
-        rotate {{ syslog_keep_days | default(7) }}
+        rotate 100
+        maxage {{ log_retention_days | default(7) }}
         daily
         maxsize {{ syslog_maxsize | default('500M') }}
         missingok
@@ -26,8 +29,9 @@
 /var/log/debug
 /var/log/messages
 {
-        rotate {{ utility_log_keep_weeks | default(4) }}
-        weekly
+        rotate 100
+        maxage {{ log_retention_days | default(7) }}
+        daily
         missingok
         notifempty
         compress

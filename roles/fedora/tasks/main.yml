@@ -38,6 +38,7 @@
 - name: set defaults
   become: true
   template: src=defaults.j2 dest=/etc/default/tomcat9
+  tags: ['fedora_logging']
 
 - name: copy over fedora.war
   become: yes
@@ -78,11 +79,14 @@
     regexp: '(?<!<!-- )(<Valve className="org\.apache\.catalina\.valves\.AccessLogValve"[^>]*/>)'
     replace: '<!-- \1 -->'
   when: not tomcat_access_log | bool
+  tags: ['fedora_logging']
 
 - name: add log rotation for catalina.out (tomcat/fedora logs)
   become: yes
   template: src=logrotate-tomcat dest=/etc/logrotate.d/tomcat9 backup=yes
+  tags: ['fedora_logging']
 
 - name: restart servlet
   become: yes
   systemd: name=tomcat9 state=restarted daemon_reload=yes
+  tags: ['fedora_logging']

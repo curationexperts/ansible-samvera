@@ -1,0 +1,12 @@
+---
+# roles/setup_logrotation/defaults/main.yml
+
+# Days of rotated logs kept on the server for every log (syslog and other rsyslog logs,
+# Rails app logs, Apache, the journal). Keep in step with the fedora/fits roles, which
+# use the same variable for catalina.out; set it once in the play to cover all three.
+log_retention_days: 7
+
+# Size caps: a log is rotated early once it passes this size (logrotate runs hourly)
+syslog_maxsize: 500M
+app_log_maxsize: 1G
+apache_log_maxsize: 1G

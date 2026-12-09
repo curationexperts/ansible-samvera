@@ -8,9 +8,9 @@
   su syslog adm
   copytruncate
   daily
-  maxsize {{ tomcat_log_maxsize | default('500M') }}
+  maxsize {{ tomcat_log_maxsize }}
   rotate 100
-  maxage {{ log_retention_days | default(7) }}
+  maxage {{ log_retention_days }}
   compress
   missingok
   notifempty

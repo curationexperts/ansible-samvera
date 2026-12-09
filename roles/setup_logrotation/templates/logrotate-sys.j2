@@ -4,9 +4,9 @@
 /var/log/syslog
 {
         rotate 100
-        maxage {{ log_retention_days | default(7) }}
+        maxage {{ log_retention_days }}
         daily
-        maxsize {{ syslog_maxsize | default('500M') }}
+        maxsize {{ syslog_maxsize }}
         missingok
         notifempty
         delaycompress
@@ -30,7 +30,7 @@
 /var/log/messages
 {
         rotate 100
-        maxage {{ log_retention_days | default(7) }}
+        maxage {{ log_retention_days }}
         daily
         missingok
         notifempty

@@ -5,10 +5,10 @@
 # day is rotated (and the previous file compressed) when logrotate runs hourly.
 /var/log/apache2/*.log {
         daily
-        maxsize {{ apache_log_maxsize | default('1G') }}
+        maxsize {{ apache_log_maxsize }}
         missingok
         rotate 100
-        maxage {{ log_retention_days | default(7) }}
+        maxage {{ log_retention_days }}
         compress
         delaycompress
         notifempty

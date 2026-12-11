@@ -8,17 +8,10 @@
 #
 # Does a minimal install of a codebase from development mode to bootstrap a capistrano deployment
 # The codebase being deployed must be capified and have a config/deploy/localhost.rb stage file
-- name: create apache vhosts file
-  become: yes
-  template: src=apache_vhost.j2 dest=/etc/apache2/sites-available/{{ project_name }}.conf owner=root group=root backup=no
-
-- name: enable project-specific site file
-  become: yes
-  command: a2ensite "{{project_name}}"
-
-- name: restart apache to load new virtual host
-  become: yes
-  service: name=apache2 state=restarted
+- name: remove previous known_hosts file
+  file:
+    path: /home/{{ ansible_ssh_user }}/.ssh/known_hosts
+    state: absent
 
 - name: "create shared project directory"
   become: yes
@@ -44,15 +37,6 @@
       - database.yml
       - secrets.yml
 
-- name: create master.key file
-  become: yes
-  copy:
-    dest: /opt/{{ project_name }}/shared/config/master.key
-    owner: deploy
-    group: deploy
-    # set the rails_master_key in the main project playbook, or on the command line
-    content: '{{ rails_master_key }}'
-
 - name: default repo name
   set_fact:
     default_repo_name: "https://github.com/curationexperts/{{ project_name }}.git"
@@ -73,9 +57,38 @@
   args:
     chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
 
+- name: install bundle
+  shell: bundle install --quiet
+  args:
+    chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
+
+- name: install ed25519 support
+  become: yes
+  gem:
+    name: ed25519
+    version: 1.2.4
+    user_install: false
+    state: present
+
+- name: install bcrypt_pbkdf support
+  become: yes
+  gem:
+    name: bcrypt_pbkdf
+    version: 1.1.0
+    state: present
+    user_install: false
+
+- name: install capistrano
+  become: yes
+  gem:
+    name: capistrano
+    version: 3.17.0
+    state: present
+    user_install: false
+
 - name: find bundler version from Gemfile.lock
-  shell:
-    cmd: grep -A 1 "BUNDLED WITH" Gemfile.lock
+  shell: grep -A 1 "BUNDLED WITH" Gemfile.lock
+  args:
     chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
   register: bundler_version_phrase
 
@@ -83,45 +96,19 @@
   set_fact:
     bundler_version: "{{ bundler_version_phrase.stdout | regex_replace('BUNDLED WITH\n   (.*)', '\\1') }}"
 
-- name: ensure bundler {{ bundler_wersion }} is installed
-  community.general.gem:
-    name: bundler
-    version: '{{ bundler_version }}'
-    state: present
+- name: check if bundler {{ bundler_version }} is installed
+  shell: bundler --version | grep {{ bundler_version }}
+  ignore_errors: true
+  register: bundler_preinstalled
 
-- name: set bundler to deployment mode
-  shell:
-    cmd: bundle config set deployment tru
-    chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
+- name: install bundler if it-s not already there
+  block:
+    - name: install project bundler
+      become: yes
+      shell: gem install bundler -v "{{ bundler_version }}"
+  when: bundler_preinstalled.failed
 
-- name: install bundle
-  shell:
-    cmd: bundle install --quiet
-    chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
 
-# - name: install ed25519 support
-#   become: yes
-#   gem:
-#     name: ed25519
-#     version: 1.2.4
-#     user_install: false
-#     state: present
-#
-# - name: install bcrypt_pbkdf support
-#   become: yes
-#   gem:
-#     name: bcrypt_pbkdf
-#     version: 1.1.0
-#     state: present
-#     user_install: false
-#
-# - name: install capistrano
-#   become: yes
-#   gem:
-#     name: capistrano
-#     version: 3.17.0
-#     state: present
-#     user_install: false
 
   # Set up a key so the ansible user can connect as the capistrano deploy user
 - name: create deployment keypair for connection user
@@ -156,26 +143,28 @@
     mode: '0775'
     state: touch
 
-- name: deploy to production directories with capistrano
-  shell:
-    cmd: BRANCH={{ branch | default('main') }} bundle exec cap localhost deploy
-    chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
+- name: create apache vhosts file
+  become: yes
+  template: src=apache_vhost.j2 dest=/etc/apache2/sites-enabled/{{ project_name }}.conf owner=root group=root backup=no
 
-# - name: create apache vhostsssl file
-#   become: yes
-#   template: src=apache_vhost-le.j2 dest=/etc/apache2/sites-enabled/{{ project_name }}-le-ssl.conf owner=root group=root backup=no
-#
-# - name: install certbot
-#   become: yes
-#   package: name={{ item }} state=present
-#   with_items:
-#     - certbot
-#     - python3-certbot-apache
-#
-# - name: set up letsencrypt
-#   become: yes
-#   command: certbot --noninteractive -m sysadmin@curationexperts.com --redirect --agree-tos --apache run -d {{ hostname }}.{{ domain  }}
-#
+- name: create apache vhostsssl file
+  become: yes
+  template: src=apache_vhost-le.j2 dest=/etc/apache2/sites-enabled/{{ project_name }}-le-ssl.conf owner=root group=root backup=no
+
+- name: install certbot
+  become: yes
+  package: name={{ item }} state=present
+  with_items:
+    - certbot
+    - python3-certbot-apache
+
+- name: set up letsencrypt
+  become: yes
+  command: certbot --noninteractive -m sysadmin@curationexperts.com --redirect --agree-tos --apache run -d {{ hostname }}.{{ domain  }}
+
+- name: restart apache to load new virtual host
+  become: yes
+  service: name=apache2 state=restarted
 
 - name: create solr config dir
   become: yes
@@ -197,6 +186,11 @@
   become: true
   service: name=solr state=restarted
 
+- name: deploy to production directories with capistrano
+  shell: BRANCH={{ branch | default('main') }} cap localhost deploy
+  args:
+    chdir: /home/{{ ansible_ssh_user }}/{{ project_name }}
+
 - name: create core
   become: yes
   become_user: solr
@@ -204,8 +198,6 @@
   ignore_errors: yes
   args:
     chdir: /opt/solr 
-  # vars:
-  #   ansible_remote_tmp: /tmp/.ansible/tmp
 
 - name: create default admin sets
   become: yes
@@ -213,8 +205,6 @@
   shell: RAILS_ENV=production bundle exec rails hyrax:default_admin_set:create
   args:
     chdir: /opt/{{ project_name }}/current
-  # vars:
-  #   ansible_remote_tmp: /tmp/.ansible/tmp
 
 - name: create workflows
   become: yes
@@ -222,5 +212,13 @@
   shell: RAILS_ENV=production bundle exec rails hyrax:workflow:load
   args:
     chdir: /opt/{{ project_name }}/current
-  # vars:
-  #   ansible_remote_tmp: /tmp/.ansible/tmp
+
+
+
+- name: restart solr
+  become: true
+  service: name=solr state=restarted
+
+- name: restart apache to load newly configured passenger application
+  become: yes
+  service: name=apache2 state=restarted
